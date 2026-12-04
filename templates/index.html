@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bangalore House Price Predictor</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+  <div class="container">
+    
+    <!-- Header -->
+    <header class="header">
+      <h1>Bangalore House Price Predictor</h1>
+      <p>Estimate property prices in Bengaluru using Machine Learning</p>
+    </header>
+
+    <!-- Form Card -->
+    <main class="card">
+      <form id="predictionForm">
+        <div class="form-grid">
+
+          <!-- Location -->
+          <div class="form-group full">
+            <label for="location">Location</label>
+            <select id="location" name="location" required>
+              <option value="" disabled selected>Select property location...</option>
+              {% for loc in locations %}
+                <option value="{{ loc }}">{{ loc }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <!-- Total SqFt -->
+          <div class="form-group">
+            <label for="total_sqft">Total Area</label>
+            <div class="input-with-unit">
+              <input type="number" id="total_sqft" name="total_sqft" placeholder="e.g. 1200" min="100" max="50000" value="1200" required>
+              <span class="unit">sq. ft.</span>
+            </div>
+          </div>
+
+          <!-- BHK -->
+          <div class="form-group">
+            <label for="bhk">Bedrooms (BHK)</label>
+            <select id="bhk" name="bhk" required>
+              <option value="1">1 BHK</option>
+              <option value="2" selected>2 BHK</option>
+              <option value="3">3 BHK</option>
+              <option value="4">4 BHK</option>
+              <option value="5">5 BHK</option>
+              <option value="6">6 BHK</option>
+            </select>
+          </div>
+
+          <!-- Bathrooms -->
+          <div class="form-group full">
+            <label for="bath">Bathrooms</label>
+            <select id="bath" name="bath" required>
+              <option value="1">1 Bathroom</option>
+              <option value="2" selected>2 Bathrooms</option>
+              <option value="3">3 Bathrooms</option>
+              <option value="4">4 Bathrooms</option>
+              <option value="5">5 Bathrooms</option>
+            </select>
+          </div>
+
+        </div>
+
+        <button type="submit" class="btn-primary" id="submitBtn">Predict Price</button>
+      </form>
+
+      <!-- Error Message -->
+      <div id="errorBox" class="error-box"></div>
+
+      <!-- Result Showcase -->
+      <div id="resultBox" class="result-box">
+        <div class="result-title">Estimated Market Value</div>
+        <div id="resultPrice" class="result-price">₹ 0.00</div>
+        <div class="result-details">
+          <div>Rate: <strong id="resultRate">₹ 0 / sq.ft</strong></div>
+          <div>Location: <strong id="resultLocation">-</strong></div>
+          <div>Specs: <strong id="resultSpecs">-</strong></div>
+        </div>
+      </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+      <p>Powered by Ridge Regression Model &bull; Flask Web App</p>
+    </footer>
+
+  </div>
+
+  <script>
+    const form = document.getElementById('predictionForm');
+    const submitBtn = document.getElementById('submitBtn');
+    const resultBox = document.getElementById('resultBox');
+    const errorBox = document.getElementById('errorBox');
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      errorBox.style.display = 'none';
+      resultBox.style.display = 'none';
+      submitBtn.disabled = true;
+      submitBtn.innerText = 'Calculating...';
+
+      const payload = {
+        location: document.getElementById('location').value,
+        total_sqft: document.getElementById('total_sqft').value,
+        bhk: document.getElementById('bhk').value,
+        bath: document.getElementById('bath').value
+      };
+
+      try {
+        const response = await fetch('/predict', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        const data = await response.json();
+
+        if (data.success) {
+          document.getElementById('resultPrice').innerText = data.formatted_price;
+          document.getElementById('resultRate').innerText = data.price_per_sqft;
+          document.getElementById('resultLocation').innerText = data.input.location;
+          document.getElementById('resultSpecs').innerText = `${data.input.bhk} BHK, ${data.input.bath} Bath (${data.input.total_sqft} sq ft)`;
+          
+          resultBox.style.display = 'block';
+        } else {
+          errorBox.innerText = data.error || 'Unable to make prediction. Please check inputs.';
+          errorBox.style.display = 'block';
+        }
+      } catch (err) {
+        errorBox.innerText = 'Server error. Please make sure Flask app is running.';
+        errorBox.style.display = 'block';
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.innerText = 'Predict Price';
+      }
+    });
+  </script>
+</body>
+</html>
